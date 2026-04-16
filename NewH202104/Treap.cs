@@ -7,6 +7,8 @@ namespace NewH202104
     public class FMap
     {
         public Dictionary<decimal, ListNode> dictionary; //存储每个f值对应的最后出现的状态（我们优先扩展这个）
+        public decimal minKey;
+        private bool hasMinKey;
         
         public FMap()
         {
@@ -24,6 +26,11 @@ namespace NewH202104
             else
             {
                 dictionary.Add(S.aStarNode.fValue, S);
+                if (!hasMinKey || S.aStarNode.fValue < minKey)
+                {
+                    minKey = S.aStarNode.fValue;
+                    hasMinKey = true;
+                }
             }
         }
 
@@ -37,7 +44,11 @@ namespace NewH202104
                     dictionary[S.aStarNode.fValue] = S.nextInF;
                 }
                 else
+                {
                     dictionary.Remove(S.aStarNode.fValue);
+                    if (hasMinKey && S.aStarNode.fValue == minKey)
+                        RecalculateMinKey();
+                }
             }
             else
             {
@@ -54,6 +65,30 @@ namespace NewH202104
         {
             get { return dictionary[key]; }
             set { dictionary[key] = value; }
+        }
+
+        public bool TryGetMinKey(out decimal key)
+        {
+            if (hasMinKey)
+            {
+                key = minKey;
+                return true;
+            }
+            key = default;
+            return false;
+        }
+
+        private void RecalculateMinKey()
+        {
+            hasMinKey = false;
+            foreach (var kvp in dictionary)
+            {
+                if (!hasMinKey || kvp.Key < minKey)
+                {
+                    minKey = kvp.Key;
+                    hasMinKey = true;
+                }
+            }
         }
 
     }
@@ -96,11 +131,13 @@ namespace NewH202104
         int UP=0, DOWN=1;
         public TreapNode root;//树堆根节点
         public FMap fMap;//每个f值对应的最后出现的状态
+        int totalStates;
 
         public Treap()
         {
             root = null;
             fMap = new FMap();
+            totalStates = 0;
         }
 
         public bool IsEmpty()
@@ -117,7 +154,8 @@ namespace NewH202104
 
         public int CountTotalStates()
         {
-            return CountTotalStatesInNode(root);
+            return totalStates;
+            //return CountTotalStatesInNode(root);
         }
 
         //计算节点node（包含本身）所有下属树堆节点中包含的A*节点数量
@@ -168,6 +206,7 @@ namespace NewH202104
             if (IsEmpty())
             {
                 root = new TreapNode(S);
+                totalStates++;
                 fMap.InsertToF(root.aStarNodes.root.next);//程序无关行，更新firstMap
             }
             else
@@ -220,6 +259,7 @@ namespace NewH202104
                         }
                     }
                     node.priority = node.getMinTotalCost();
+                    totalStates++;
                     fMap.InsertToF(insertedState);//更新FMap
                 }
                 else
@@ -234,6 +274,7 @@ namespace NewH202104
                         node.right = new TreapNode(S, null, null, node);
                         node = node.right;
                     }
+                    totalStates++;
                     fMap.InsertToF(node.aStarNodes.root.next);  //更新FMap
                 }
                 Update(node, UP);//从node开始自下而上调整Treap
@@ -339,7 +380,7 @@ namespace NewH202104
          * 取出Treap中具有最小f值的状态S
          * **/
         public AStarNode Pop()
-        {
+        { 
             AStarNode S = fMap[root.priority].aStarNode;//获取当前Treap中具有最小f值的状态S,相同f值优先取最深的节点。
             Delete(S);//移除S并调整Treap
             return S;
@@ -359,6 +400,7 @@ namespace NewH202104
             }
 
             //删除N中S
+            totalStates--;
             fMap.DeleteFromF(stateExist);  //更新fMap
             stateExist.pre.next = stateExist.next;
             if(stateExist.next!=null)

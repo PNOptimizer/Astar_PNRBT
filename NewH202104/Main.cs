@@ -24,16 +24,18 @@ namespace Huangbo.AStarPetri.Test
             Huangbo.AStarPetri.AStar aStar;
             Huangbo.AStarPetri.AStarNode goalNode;
             Huangbo.AStarPetri.AStarNode startNode;
-            //true：采用原方法
-            //false：采用Treap方法
-            bool method = false;
+            //Stack：采用原方法
+            //Treap：采用Treap方法
+            //RBT: 采用红黑树方法
+            string method = "RBT";
 
-            //string fileName = "ChenFig6Extended_223";  //The prefix of your input Petri net files.         fileName should be "XXXFigx_111_init.txt" or "XXXFigx_111_matrix.txt".   
-            string fileName = "ChenFig5_44";  //The prefix of your input files. 
-            //string fileName = "Chen2011Big_11112";  //The prefix of your input files. 
+            //string fileName = "ChenFig6Extended_111";  //The prefix of your input Petri net files.         fileName should be "XXXFigx_111_init.txt" or "XXXFigx_111_matrix.txt".   
+            //string fileName = "ChenFig5_22";  //The prefix of your input files. 
+            //string fileName = "Chen2011Big_11122";  //The prefix of your input files. 
             //string fileName = "ChenFig6Extended_121";  //The prefix of your input files.
             //string fileName = "Xiong98_1111";  //The prefix of your input files.
-            //string fileName = "Preliminary_11";  //The prefix of your input files.
+            // string fileName = "Preliminary_11";  //The prefix of your input files.
+            string fileName = "new4x3_2222";  //The prefix of your input files.
 
 
             string[] initialMFile = new string[] { "./" + fileName + "_init.txt" };//A file containing the initial state, goal state, and the time information in activity places. It is a file with 3 lines and |P| columns. 会自动计算获取Petri网的N_P, N_P_R, MAX_TOK_PA
@@ -41,7 +43,7 @@ namespace Huangbo.AStarPetri.Test
   
 
 
-            int[] hMethods = new int[]  { 7 };//所用启发函数h  //the used heuristic function, for example, if you want to use h=0, you input 0 here and if you want to use h=h_H, you input 7 here.
+            int[] hMethods = new int[]  { 0 };//所用启发函数h  //the used heuristic function, for example, if you want to use h=0, you input 0 here and if you want to use h=h_H, you input 7 here.
             //h0 = 0;
             //h1 = max{ei(m)} plus R; max{ei(m)} comes from Xiong98.
             //h4 = -dep(m);       

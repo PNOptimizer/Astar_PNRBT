@@ -1335,7 +1335,9 @@ namespace Huangbo.AStarPetri
         /**** TreapTest ****/
         private Treap _OPENBYTREAP;
         private Treap _CLOSEDBYTREAP;
-        private Treap _RECORDBTREAP;
+
+        private BST _OPENBYRBT;
+        private BST _CLOSEDBYRBT;
         /**** TreapTest ****/
 
         #endregion
@@ -1376,7 +1378,9 @@ namespace Huangbo.AStarPetri
 
             _OPENBYTREAP = new Treap();
             _CLOSEDBYTREAP = new Treap();
-            _RECORDBTREAP = new Treap();
+
+            _OPENBYRBT = new BST();
+            _CLOSEDBYRBT = new BST();
 
             Read_initfile(initialMFile);
             Read_matrixfile(incidenceMatrixFile);
@@ -2026,6 +2030,7 @@ namespace Huangbo.AStarPetri
             _OPENBYTREAP.Insert(_StartNode);//将初始标识放入T_O中  Put the initial marking into T_O.
 
             while (_OPENBYTREAP.CountTotalStates() > 0)
+            //while(true)
             {
                 _Loop++;
 
@@ -2081,16 +2086,92 @@ namespace Huangbo.AStarPetri
             return;
         }//FindPath_AStar
 
-
-        public void MyFindPath_AStar(string fileName, AStarNode startNode, AStarNode goalNode, decimal ep, decimal ep2, int hMethod, int h2ndMethod, int openSize, bool printScreen, bool StackOrTreap)//StackOrTreap用以判断存储方法
+        public void FindPathByRBT_AStar(string fileName, AStarNode startNode, AStarNode goalNode, decimal ep, decimal ep2, int hMethod, int h2ndMethod, int openSize, bool printScreen)
         {
-            // 如果StackOrTreap=true，采用原方法
-            // 如果StackOrTreap=false，采用Treap方法
-            if (StackOrTreap)
-                this.FindPath_AStar(fileName, startNode, goalNode, ep, ep2, hMethod, h2ndMethod, openSize, printScreen);
-            else
-                this.FindPathByTreap_AStar(fileName, startNode, goalNode, ep, ep2, hMethod, h2ndMethod, openSize, printScreen);
+            _StartNode = startNode;
+            _GoalNode = goalNode;
 
+            //初始化置空
+            _OPENBYRBT.Clear();
+            _CLOSEDBYRBT.Clear();
+
+            _Successors.Clear();
+            _Solution.Clear();
+            _NExpandedNodes = 0;
+
+            _Loop = 0;
+            _OPENBYRBT.Insert(_StartNode);//将初始标识放入T_O中  Put the initial marking into T_O.
+
+            while (_OPENBYRBT.totalStates > 0)
+            {
+                _Loop++;
+
+
+                //取T_O中的第一个节点  Get the first node in T_O. 
+                AStarNode nodeCurrent = _OPENBYRBT.Pop();
+
+
+                //如果当前节点是目的节点，则回溯构造出路径  If the current node equals the goal node, construct a schedule from the goal node to the initial node.
+                if (nodeCurrent.IsGoal())
+                {
+                    while (nodeCurrent != null)
+                    {
+                        _Solution.Insert(0, nodeCurrent);
+                        nodeCurrent = nodeCurrent.Parent;
+                    }
+                    return; //本函数结束 The function terminates with a success. 
+                }
+
+                //把当前节点的所有子节点加入到_Successors  Add the child nodes of the current node to the list _Successors.
+                _Successors.Clear();
+                nodeCurrent.GetSuccessors(fileName, _Successors, hMethod, h2ndMethod, ep2);
+
+
+                if (printScreen == true)
+                    PrintIterationInfo2(nodeCurrent);//打印当前循环的信息 Print the information of the current iteration.
+
+                //扩展currentNode并对每个子节点进行验证
+                foreach (AStarNode aNodeInSuccessors in _Successors)
+                {
+                    (int, BSTNode, ListNode) searchResult = _CLOSEDBYRBT.Search(aNodeInSuccessors);
+                    if (searchResult.Item1 == 1)
+                    {
+                        if (aNodeInSuccessors.fValue < searchResult.Item3.aStarNode.fValue)
+                        {
+                            _CLOSEDBYRBT.Delete(searchResult.Item3.aStarNode);
+                            _OPENBYRBT.Insert(aNodeInSuccessors);
+                        }
+                    }
+                    else
+                    {
+                        _OPENBYRBT.Insert(aNodeInSuccessors);
+                    }
+                } //The end of foreach (AStarNode aNodeInSuccessors in _Successors)
+
+                //将currentNode移到CLOSED中
+                _CLOSEDBYRBT.Insert(nodeCurrent);
+                ++_NExpandedNodes;//已扩展节点数
+
+            }// The end of while (_OPENBYRBT.Count > 0)
+
+            Console.WriteLine("******* Open is null. Exit with failure! ********");
+            return;
+        }//FindPath_AStar
+
+        public void MyFindPath_AStar(string fileName, AStarNode startNode, AStarNode goalNode, decimal ep, decimal ep2, int hMethod, int h2ndMethod, int openSize, bool printScreen, string method)//StackOrTreap用以判断存储方法
+        {
+            switch (method)
+            {
+                case "Stack":
+                    FindPath_AStar(fileName, startNode, goalNode, ep, ep2, hMethod, h2ndMethod, openSize, printScreen);
+                    break;
+                case "Treap":
+                    FindPathByTreap_AStar(fileName, startNode, goalNode, ep, ep2, hMethod, h2ndMethod, openSize, printScreen);
+                    break;
+                case "RBT":
+                    FindPathByRBT_AStar(fileName, startNode, goalNode, ep, ep2, hMethod, h2ndMethod, openSize, printScreen);
+                    break;
+            }
         }
         #endregion
     }
